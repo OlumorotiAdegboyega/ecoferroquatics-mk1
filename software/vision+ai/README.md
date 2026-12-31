@@ -1,39 +1,140 @@
-# Vision Proccess
+# Vision Process
 
-The robot views through a USB FIT0701 Camera (https://www.dfrobot.com/product-2089.html) bought online. The camera is plugged into the Raspberry Pi. I have its aimed down at 15 degree angle from the horizontal to view the water infront of the robot. It passes each frame it sees to the camera. Then the python code runs a basic computer vision model to see if the frame is worth using to pilot. I put alot of effort in not wasting Raspberry Pi compute power on frames that aren't promising.
+The robot views its surroundings through a USB FIT0701
+camera connected to the Raspberry Pi.
 
-Then the frame is passed to the AI model for analysis. see POVexample.png. Here the model estimates the centre of mass for each plastic piece and estimates its distance away from the middle point of the camera, using that distance and the threshold lines marked in the cameras view, it passess commands to the ESP32 discussing how harsh the turns should be to make sure that the plastic particle is lined up then it moves forward towards the particle.
+[Camera Specifications](https://www.dfrobot.com/product-2089.html)
 
-*Code for this is seen at [ecoferroquatics-mk1/software/raspberry_pi/main22.py](https://github.com/OlumorotiAdegboyega/ecoferroquatics-mk1/software/raspberry_pi/main22.py)*
+The camera was aimed approximately 15 degrees downward
+from the horizontal to view the water in front of the
+robot.
 
-# Training and Artificial Intelligence
+In the final implementation, each frame was evaluated
+through an OpenCV-based preprocessing gate before
+being passed for AI analysis.
 
-When I started this project I purposely tried to avoid using AI at all. 
+I put a lot of effort into not wasting Raspberry Pi
+computing power on frames that were not promising.
 
-Using OpenCV I fined tuned a computer vision model to identify rough shapes but alone it faced:
-- Falsely detected glare
-- Detected lots of plastic and failed to focus on targets
+![Robot Point of View](POVexample.png)
+
+The navigation system evaluates the position of the
+detected plastic relative to the middle of the
+camera's view and uses steering thresholds to
+determine how aggressively the robot should turn.
+
+The Raspberry Pi then passes commands to the ESP32.
+
+## Training and Artificial Intelligence
+
+When I started this project, I purposely tried to
+avoid using AI at all.
+
+Using OpenCV, I developed a computer vision approach
+to identify approximate shapes, but alone it faced
+several challenges:
+
+- Falsely detected glare and reflections
+- Detected multiple plastic pieces and struggled
+  to maintain individual targets
 - Missed white plastics easily
-- Many Tuning attempts happened, but nothing substantial
+- Repeated tuning did not sufficiently resolve
+  these issues
 
-To solve this I moved to use that and back it up, A convolutional neural network based on a YOLOv8 segmentation model was trained and used masks to locate the centre of mass of targets.
+To solve this, I moved toward a hybrid system backed
+by a convolutional neural network based on YOLOv8
+segmentation.
 
-A Yolov8 model is fast, lightweight, and segment-based, enabling it to identify irregular shapes. Pretrained weights were used to compensate for a relatively small task-specific dataset.
+Segmentation allowed the training model to identify
+irregular plastic shapes.
+
+Pretrained weights were used to compensate for a
+relatively small task-specific dataset.
 
 ## Dataset
-The model was trained on 544 images:
-224 hand-annotated images were taken from POV video footage of the robot on the water and other sources.
-The images were replicated, rotated, stretched and brightened to expand the dataset. The dataset was created in Roboflow.
-and train the model for diverse situations.
-*See dataset_Sample.png*
+
+The training dataset contained 544 images.
+
+224 original hand-annotated images were collected
+from point-of-view footage of the robot on the
+water and other sources.
+
+The dataset was expanded through augmentation,
+including rotation, stretching and brightness
+adjustment, using Roboflow.
+
+![Dataset Samples](dataset_Sample.png)
 
 ## Model Performance
-The model was trained for 150 epochs with GPU acceleration on an RTX 4060. Model performance was validated on a test set after training, and the best-performing model was chosen and used!
 
-Model performance was evaluated using precision, recall, F1-score, and mean Average Precision (mAP@0.5). Precision was prioritized over recall to minimize false positives, which are particularly disruptive in robotic navigation systems operating in reflective water environments.
-*See PRcurve.png*
+The model was trained for 150 epochs with GPU
+acceleration on an RTX 4060.
 
-The resulting model achieved a mask mAP@0.5 of 0.872, indicating strong segmentation accuracy. The F1–confidence analysis revealed a peak F1-score of approximately 0.84 at a confidence threshold of 0.60, which was selected as the operational threshold for deployment.
-*See AI_train_summary.png*
+Model performance was evaluated using precision,
+recall, F1-score and mean average precision.
 
+Precision was prioritized over maximum recall
+because false positives are particularly disruptive
+in autonomous navigation systems operating in
+reflective water environments.
 
+The resulting segmentation model achieved a mask
+mAP@0.5 of 0.872, indicating strong segmentation
+performance at an intersection-over-union threshold
+of 0.5.
+
+The F1-confidence analysis revealed a peak F1-score
+of approximately 0.84 at a confidence threshold
+of 0.60, which was selected as the operational
+threshold for the final robot implementation.
+
+Precision-recall analysis demonstrated that the
+model maintained precision above 0.9 up to a recall
+of approximately 0.75.
+
+These metrics describe the evaluated training-stage
+model and should not be interpreted as direct
+measurements of the robot's field performance.
+
+![Precision-Recall Curve](PRcurve.png)
+
+![Training Summary](AI_train_summary.png)
+
+## Model Optimization and Deployment
+
+Running computer vision onboard the Raspberry Pi
+required several optimization iterations, including
+model conversion, TensorFlow Lite deployment and
+reduced inference frequency.
+
+Although the original model was trained for
+segmentation, the surviving Raspberry Pi code uses
+bounding boxes for target positioning and steering.
+
+[Recovered Raspberry Pi Code](../raspberry_pi/main22.py)
+
+The surviving script expects a detection output
+with shape (1, 5, 8400), containing bounding-box
+coordinates and detection confidence.
+
+It does not contain segmentation-mask decoding logic
+or the final OpenCV shape-based preprocessing gate.
+
+The precise output architecture of the final optimized
+model cannot be independently verified because the
+final model file and corresponding implementation
+were lost with my previous computer.
+
+## Version Clarification
+
+| Feature | Recovered Development Code | Final Implementation |
+| --- | --- | --- |
+| Confidence threshold | 0.35 | 0.60 |
+| Target representation | Bounding boxes | Optimized detection pipeline |
+| OpenCV shape-based gate | Not present in surviving script | Present |
+| Onboard inference | TensorFlow Lite | Optimized onboard inference |
+
+The recovered script is included to demonstrate
+my autonomous navigation and targeting logic.
+
+[Mathematical Explanation](../../docs/control_mathematics.md)
