@@ -205,3 +205,5 @@ results survive.
 - [Hardware and CAD](hardware/README.md)
 - [Experiments](experiments/README.md)
 - [Project Media](media/)
+- [Ferrofluid Chemistry and Development](chemistry/README.md)
+- [Final Formulation and Preparation](chemistry/Formulation.md)
