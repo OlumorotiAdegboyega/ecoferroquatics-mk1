@@ -16,9 +16,9 @@ lies to its left, right or directly ahead.
 
 I normalized the horizontal position of a target
 relative to the centre of the region of interest. I want the system to work regardless of camera aspect so it a range of -1 to +1.
-```
+
 $$e_x = \frac{x_c-W/2}{W/2}$$
-```
+
 Where:
 
 - x_c is the horizontal centre of the target bounding box.
