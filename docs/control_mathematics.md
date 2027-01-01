@@ -15,27 +15,25 @@ in the final deployed version.
 The robot must determine whether a detected object
 lies to its left, right or directly ahead.
 
-Rather than operating entirely in pixel coordinates,
 I normalized the horizontal position of a target
-relative to the centre of the region of interest.
-'''
+relative to the centre of the region of interest. I want the system to work regardless of camera aspect so it a range of -1 to +1.
+```
 $$e_x = \frac{x_c-W/2}{W/2}$$
-'''
+```
 Where:
 
 - x_c is the horizontal centre of the target bounding box.
 - W is the width of the region of interest.
 - e_x is the normalized horizontal positional error.
 
-This transforms the horizontal position into
+Transforms the horizontal position of a plastic piece into
 a range of approximately -1 to 1.
 
 - -1 represents the far left.
-- 0 represents the centre.
+- 0 represents the centre
 - 1 represents the far right.
 
-Normalization allows steering thresholds to operate
-independently of the image width.
+This can work regardless of camera type!
 
 ## 2. Exponential Smoothing
 
@@ -44,9 +42,9 @@ cause rapidly alternating motor commands.
 
 This is especially problematic on water, where
 reflections, robot movement and inconsistent
-detections can introduce variability.
+detections can introduce variability. My goal is to combat the exact scenario that made my original plan for computer vision not work. I got this idea from my time using Unity's Lerp function that I learned about from this [video](https://www.youtube.com/shorts/9ASbyorPO44) which is linear interpolation, but once done in sequence becomes exponential smoothing.
 
-To reduce this, I applied exponential smoothing:
+I applied exponential smoothing with this:
 
 $$s_t = \alpha s_{t-1}+(1-\alpha)e_t$$
 
@@ -55,13 +53,13 @@ Where:
 - s_t is the updated smoothed value.
 - s_(t-1) is the previous smoothed value.
 - e_t is the latest measurement.
-- alpha is the smoothing coefficient.
+- alpha is the smoothing coefficient as described in my script.
 
 In the recovered script:
 
 $$\alpha = 0.75$$
 
-The updated estimate therefore contains 75% of
+All estimates will contains 75% of
 the previous smoothed value and 25% of the new
 measurement.
 
@@ -77,7 +75,7 @@ The robot does not need to turn every time a target
 is slightly offset from the centre of the camera.
 
 I introduced a central deadband and an outer
-steering threshold.
+steering threshold. (In the Robot's POV you can see them as the symmetrical vertical lines cutting through the camera)
 
 Using the smoothed positional error:
 
@@ -131,7 +129,7 @@ actual plastic size, shape and orientation.
 
 A major problem with detecting multiple plastic
 pieces was deciding which object the robot
-should pursue. We also must not wildly switch between targets.
+should pursue. We also must not wildly switch between targets. I had a special amount of fun making this scoring formula, it is the type of work I commonly do to make video game enemies choose locations in pathfinding!
 
 The recovered code calculates a heuristic score
 for each candidate:
@@ -158,8 +156,8 @@ prioritizes objects lower in the camera image,
 while area and confidence contribute additional
 information.
 
-The displacement penalty always discourages the robot
-from abandoning its current target for a
+The displacement penalty will always discourage
+from abandoning a current target for a
 different detection.
 
 These coefficients form a simple hand-tuned heuristic
@@ -167,7 +165,7 @@ rather than a trained model.
 
 ## 6. Intersection over Union
 
-Multiple predictions often times represented the same
+Multiple predictions nearby often times represented the same
 physical plastic object.
 
 To remove redundant overlapping detections,
@@ -181,16 +179,16 @@ Equivalently:
 $$IoU=\frac{A_{\text{intersection}}}
 {A_A+A_B-A_{\text{intersection}}}$$
 
-Predictions are sorted by their confidence scores.
+Predictions are sorted by confidence scores.
 
 Lower-confidence predictions that overlap retained
 predictions above an IoU threshold of 0.45 are
 discarded.
 
 This reduces duplicate target candidates before
-target selection.
+target selection. It is a filter to minimize how many times we run target selection.
 
-## 7. Temporal Stabilization
+## 7. Temporal Focused Stabilization
 
 In addition to mathematical smoothing, the recovered
 implementation uses several finely tuned simple temporal constraints:
@@ -220,4 +218,4 @@ reasoning behind the control architecture, but
 the complete final deployed software could not
 be recovered.
 
-My future vision is to move past image-based systems towards something without the limitations of light and relying on vision.
+My future vision is to move past image-based systems towards something without the limitations of light and relying on vision. While it worked for this prototype and was a certain kind of fun, I found its failures after all this finetuning too strong and will explore another way to pilot the robot!
