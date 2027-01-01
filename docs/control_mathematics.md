@@ -6,9 +6,8 @@ development script.
 
 [Source Code: main22.py](../software/raspberry_pi/main22.py)
 
-The parameters documented here are those visible
-in the surviving implementation. Not a claim that every parameter remained identical
-in the final deployed version.
+The parameters documented here are those 
+in the  implementation documented. Some parameters, constants values and variables were fine tuned on the robot and may have been slightly changed in the final deployed version.
 
 ## 1. Normalized Positional Error
 
